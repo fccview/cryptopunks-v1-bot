@@ -29,7 +29,7 @@ client.once('ready', async () => {
      */
     setInterval(function () {
         core.safetyProtocol(client, discord_general_chat);
-    }, 28800000);
+    }, 86400000);
 
     const pollAll = async () => {
         try {
