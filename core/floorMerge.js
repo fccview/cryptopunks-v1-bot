@@ -1,17 +1,12 @@
-const axios = require('axios');
 const { fetchListings, MARKETPLACE } = require('./indexerClient');
-const { opensea_api_key, contract_address } = require('../config.json');
+const { fetchBestListings } = require('./opensea');
+const { contract_address } = require('../config.json');
 
-const OS_LISTINGS_URL = 'https://api.opensea.io/api/v2/listings/collection/official-v1-punks/best';
 const OS_LIMIT = 100;
 
 const fetchOsBest = async () => {
     try {
-        const { data } = await axios.get(OS_LISTINGS_URL, {
-            headers: { 'X-API-KEY': opensea_api_key },
-            params: { include_private_listings: false, limit: OS_LIMIT },
-            timeout: 15000,
-        });
+        const data = await fetchBestListings({ include_private_listings: false, limit: OS_LIMIT });
         return (data.listings || []).map((listing) => {
             const tokenId = listing.protocol_data.parameters.offer[0].identifierOrCriteria;
             const value = listing.price.current.value;

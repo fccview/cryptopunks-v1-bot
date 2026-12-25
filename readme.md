@@ -31,6 +31,9 @@ ETH: 0xfe89834C92C399E720F457bB73fEa1EFe1D0e17D
   "discord_general_chat": "DISCORD_GENERAL_CHAT_CHANNEL_ID_HERE",
   "discord_wraps_channel": "DISCORD_WRAPS_CHANNEL_ID_HERE",
   "discord_sales_channel": "DISCORD_SALES_CHANNEL_ID_HERE",
+  "sales_cooldown": "100000",
+  "sales_lookback_hours": 24,
+  "predateSales": "5h",
   "indexer_url": "https://indexer.punksmarket.app",
   "is_test": false,
   "test_channel": "TEST_DISCORD_CHANNEL_ID_HERE",
@@ -44,9 +47,14 @@ Set `is_test: true` to verify the sales pipelines without affecting production c
 
 - All sale posts (OpenSea + Punks Market indexer) are routed to `test_channel` only.
 - Both pollers backfill from `test_lookback_hours` ago (default 5) on the first cycle, so recent sales surface immediately instead of waiting for new ones.
-- Flip back to `is_test: false` for normal behavior. Posts then go to `discord_general_chat` + `discord_sales_channel`, and the lookback window collapses to the regular `sales_cooldown` (~100s).
+- Flip back to `is_test: false` for normal behavior. Posts then go to `discord_general_chat` + `discord_sales_channel`.
 
-Note: in test mode the OpenSea path will re-post the same sales every poll cycle (no tx dedupe there yet) - run a single cycle then disable, or ask for tx-hash dedupe on the OpenSea side.
+### Sales polling
+
+- `collection_slug` must match the current OpenSea slug of the collection. If OpenSea renames it, only the config needs changing.
+- Every `sales_cooldown` ms the bot checks the last `sales_lookback_hours` (default 24) and posts whatever has not been delivered yet, so failed posts and short downtimes are recovered.
+- `predateSales` is optional, in hours (`5` or `"5h"`). It only applies when `data/sales-state.json` does not exist yet: the first start also posts sales from that many hours ago. Once the file exists it is ignored, delete the file to use it again.
+- Delivered sales are tracked in `data/sales-state.json`. Keep this file between deploys. Test mode does not read or write it.
 
 2. Initialize the project (`yarn`)
 3. Install forever (`yarn add forever`)

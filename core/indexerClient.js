@@ -143,32 +143,27 @@ const SALES_QUERY = `
 `;
 
 const fetchSales = async (afterTimestamp, limit = 50) => {
-    try {
-        const data = await askPonder(SALES_QUERY, {
-            after: String(afterTimestamp),
-            limit,
-        });
-        const items = (data && data.events && data.events.items) || [];
-        return items.map((row) => ({
-            id: row.id,
-            source: row.source,
-            sourceEvent: row.source_event,
-            tokenId: String(row.punk_id),
-            buyer: row.buyer,
-            seller: row.seller,
-            priceWei: String(row.wei_amount || '0'),
-            priceEth: weiToEth(row.wei_amount || '0'),
-            usdCents: row.usd_value_cents ? Number(row.usd_value_cents) : null,
-            txHash: row.tx_hash,
-            timestamp: Number(row.timestamp),
-            marketplace: row.source === EVENT_SOURCE.PUNKS_MARKET
-                ? MARKETPLACE.PUNKS_MARKET
-                : 'CryptoPunks V1',
-        }));
-    } catch (error) {
-        console.error('fetchSales failed:', error.message || error);
-        return [];
-    }
+    const data = await askPonder(SALES_QUERY, {
+        after: String(afterTimestamp),
+        limit,
+    });
+    const items = (data && data.events && data.events.items) || [];
+    return items.map((row) => ({
+        id: row.id,
+        source: row.source,
+        sourceEvent: row.source_event,
+        tokenId: String(row.punk_id),
+        buyer: row.buyer,
+        seller: row.seller,
+        priceWei: String(row.wei_amount || '0'),
+        priceEth: weiToEth(row.wei_amount || '0'),
+        usdCents: row.usd_value_cents ? Number(row.usd_value_cents) : null,
+        txHash: row.tx_hash,
+        timestamp: Number(row.timestamp),
+        marketplace: row.source === EVENT_SOURCE.PUNKS_MARKET
+            ? MARKETPLACE.PUNKS_MARKET
+            : 'CryptoPunks V1',
+    }));
 };
 
 const WRAPS_QUERY = `

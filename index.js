@@ -2,10 +2,11 @@ const fs = require('node:fs');
 const { Client, Collection, Intents } = require('discord.js');
 const { token } = require('./config.json');
 const core = require('./core/core');
-const { discord_general_chat, is_test } = require('./config.json');
+const { discord_general_chat, sales_cooldown } = require('./config.json');
 const { fetchSalesLogs, processSaleLog } = require('./core/osSales');
 const { fetchNewSales, postSale } = require('./core/indexerSales');
 const { fetchWrapLogs, processWrapLog } = require('./core/trackWrap');
+const POLL_INTERVAL_MS = parseInt(sales_cooldown, 10) || 100000;
 const client = new Client({
     partials: ['MESSAGE', 'CHANNEL', 'REACTION'],
     intents: ['DIRECT_MESSAGES', 'DIRECT_MESSAGE_REACTIONS', 'GUILD_MESSAGES', 'GUILD_MESSAGE_REACTIONS', 'GUILDS']
@@ -35,7 +36,11 @@ client.once('ready', async () => {
         try {
             const logs = await fetchSalesLogs();
             for (const log of logs) {
-                await processSaleLog(log, client);
+                try {
+                    await processSaleLog(log, client);
+                } catch (error) {
+                    console.error('Error processing OpenSea sale:', error);
+                }
             }
         } catch (error) {
             console.error('Error in polling sales:', error);
@@ -44,7 +49,11 @@ client.once('ready', async () => {
         try {
             const indexerSales = await fetchNewSales();
             for (const sale of indexerSales) {
-                await postSale(sale, client);
+                try {
+                    await postSale(sale, client);
+                } catch (error) {
+                    console.error('Error processing indexer sale:', error);
+                }
             }
         } catch (error) {
             console.error('Error in polling indexer sales:', error);
@@ -60,10 +69,11 @@ client.once('ready', async () => {
         }
     };
 
-    if (is_test) {
-        pollAll();
-    }
-    setInterval(pollAll, 100000);
+    const pollLoop = async () => {
+        await pollAll();
+        setTimeout(pollLoop, POLL_INTERVAL_MS);
+    };
+    pollLoop();
 });
 
 client.on('interactionCreate', async interaction => {
